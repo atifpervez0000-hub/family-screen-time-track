@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ScreenWise – Family Screen Time</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-deep:   #0d0f1a;
+      --bg-mid:    #131629;
+      --bg-card:   #1a1e35;
+      --bg-card2:  #1f2440;
+      --border:    rgba(255,255,255,0.07);
+      --accent:    #38d9a9;
+      --accent2:   #5b8dee;
+      --accent3:   #f8854a;
+      --accent4:   #a78bfa;
+      --text1:     #f0f2ff;
+      --text2:     #9499be;
+      --text3:     #5c6294;
+      --danger:    #ff5c7a;
+      --warn:      #ffb830;
+      --success:   #38d9a9;
+      --radius:    18px;
+      --radius-sm: 10px;
+      --shadow:    0 8px 32px rgba(0,0,0,0.45);
+      --shadow-sm: 0 4px 16px rgba(0,0,0,0.3);
+      --font-head: 'Poppins', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{font-size:15px}
+    body{
+      background:var(--bg-deep);
+      color:var(--text1);
+      font-family:var(--font-body);
+      min-height:100vh;
+      overflow-x:hidden;
+    }
+    ::-webkit-scrollbar{width:5px}
+    ::-webkit-scrollbar-track{background:var(--bg-mid)}
+    ::-webkit-scrollbar-thumb{background:var(--bg-card2);border-radius:99px}
+
+    .screen{display:none;min-height:100vh}
+    .screen.active{display:flex}
+
+    #screen-login{
+      flex-direction:column;
+      align-items:center;
+      justify-content:flex-start;
+      padding:48px 24px 32px;
+      background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(91,141,238,.18) 0%, transparent 70%),
+                  radial-gradient(ellipse 60% 40% at 80% 80%, rgba(56,217,169,.10) 0%, transparent 60%),
+                  var(--bg-deep);
+    }
+    .login-logo{
+      width:68px;height:68px;border-radius:50%;
+      background:linear-gradient(135deg,var(--accent4),var(--accent2));
+      display:flex;align-items:center;justify-content:center;
+      font-family:var(--font-head);font-size:28px;font-weight:800;color:#fff;
+      margin-bottom:18px;
+      box-shadow:0 0 40px rgba(91,141,238,.4);
+    }
+    .login-title{font-family:var(--font-head);font-size:28px;font-weight:800;margin-bottom:4px}
+    .login-sub{color:var(--text2);font-size:.95rem;margin-bottom:40px}
+    .login-who{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:20px;font-weight:600}
+    .member-grid{
+      display:grid;grid-template-columns:1fr 1fr;gap:12px;
+      width:100%;max-width:480px;
+    }
+    .member-chip{
+      background:var(--bg-card);
+      border:1.5px solid var(--border);
+      border-radius:var(--radius);
+      padding:16px 20px;
+      display:flex;align-items:center;gap:14px;
+      cursor:pointer;
+      transition:all .22s ease;
+      user-select:none;
+    }
+    .member-chip:hover{
+      border-color:rgba(255,255,255,.18);
+      background:var(--bg-card2);
+      transform:translateY(-2px);
+      box-shadow:var(--shadow-sm);
+    }
+    .member-chip:active{transform:scale(.97)}
+    .avatar{
+      width:44px;height:44px;border-radius:50%;
+      display:flex;align-items:center;justify-content:center;
+      font-family:var(--font-head);font-weight:700;font-size:1.1rem;color:#fff;
+      flex-shrink:0;
+    }
+    .member-info{line-height:1.3}
+    .member-info strong{font-size:1rem;font-weight:600}
+    .member-info span{font-size:.8rem;color:var(--text2)}
+
+    .modal-overlay{
+      position:fixed;inset:0;
+      background:rgba(0,0,0,.75);backdrop-filter:blur(6px);
+      display:none;align-items:center;justify-content:center;z-index:999;
+      animation:fadeIn .2s ease;
+    }
+    .modal-overlay.open{display:flex}
+    .modal{
+      background:var(--bg-card);
+      border:1.5px solid var(--border);
+      border-radius:var(--radius);
+      padding:32px 28px;
+      width:320px;
+      text-align:center;
+      animation:slideUp .25s ease;
+      box-shadow:var(--shadow);
+    }
+    .modal h3{font-family:var(--font-head);font-size:1.2rem;font-weight:700;margin-bottom:4px}
+    .modal .modal-sub{font-size:.85rem;color:var(--text2);margin-bottom:24px}
+    .pin-dots{display:flex;gap:14px;justify-content:center;margin-bottom:28px;}
+    .pin-dot{
+      width:14px;height:14px;border-radius:50%;
+      border:2px solid var(--text3);background:transparent;
+      transition:all .15s;
+    }
+    .pin-dot.filled{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px var(--accent)}
+    .pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+    .pin-btn{
+      background:var(--bg-card2);border:1.5px solid var(--border);
+      border-radius:var(--radius-sm);padding:14px;
+      font-family:var(--font-head);font-size:1.1rem;font-weight:700;color:var(--text1);
+      cursor:pointer;transition:all .15s;
+    }
+    .pin-btn:hover{background:var(--bg-mid);border-color:rgba(255,255,255,.2)}
+    .pin-btn:active{transform:scale(.93)}
+    .pin-btn.del{font-size:.9rem;color:var(--text2)}
+    .pin-btn.empty{visibility:hidden}
+    .pin-error{color:var(--danger);font-size:.82rem;margin-top:-16px;margin-bottom:12px;min-height:18px}
+    .modal-close{
+      margin-top:14px;background:transparent;border:none;
+      color:var(--text3);cursor:pointer;font-size:.85rem;
+    }
+    .modal-close:hover{color:var(--text1)}
+
+    #screen-parent{flex-direction:row}
+    .sidebar{
+      width:220px;flex-shrink:0;
+      background:var(--bg-mid);
+      border-right:1.5px solid var(--border);
+      display:flex;flex-direction:column;
+      padding:24px 0;
+      min-height:100vh;
+      position:sticky;top:0;height:100vh;
+    }
+    .sidebar-brand{
+      display:flex;align-items:center;gap:10px;
+      padding:0 20px 28px;
+    }
+    .sidebar-brand .logo-icon{
+      width:34px;height:34px;border-radius:8px;
+      background:linear-gradient(135deg,var(--accent4),var(--accent2));
+      display:flex;align-items:center;justify-content:center;
+      font-family:var(--font-head);font-weight:800;font-size:.9rem;color:#fff;
+    }
+    .sidebar-brand span{font-family:var(--font-head);font-weight:700;font-size:1rem}
+    .nav-items{flex:1;padding:0 12px}
+    .nav-item{
+      display:flex;align-items:center;gap:12px;
+      padding:11px 14px;border-radius:var(--radius-sm);
+      color:var(--text2);cursor:pointer;
+      transition:all .18s;font-size:.9rem;font-weight:500;
+      margin-bottom:2px;
+    }
+    .nav-item i{width:18px;text-align:center;font-size:.95rem}
+    .nav-item:hover{color:var(--text1);background:rgba(255,255,255,.05)}
+    .nav-item.active{color:var(--accent);background:rgba(56,217,169,.1)}
+    .sidebar-user{
+      padding:16px 16px 0;
+      border-top:1.5px solid var(--border);
+      margin:0 12px;
+      display:flex;align-items:center;gap:10px;
+    }
+    .sidebar-user .avatar{width:32px;height:32px;font-size:.8rem}
+    .sidebar-user .info strong{font-size:.85rem;font-weight:600;display:block;line-height:1.2}
+    .sidebar-user .info span{font-size:.75rem;color:var(--text3)}
+    .sidebar-user .logout-btn{margin-left:auto;color:var(--text3);font-size:.85rem;background:transparent;border:none;cursor:pointer;padding:4px}
+    .sidebar-user .logout-btn:hover{color:var(--danger)}
+
+    .main-content{flex:1;overflow-y:auto;padding:32px 36px}
+    .parent-page{display:none}
+    .parent-page.active{display:block}
+    .page-header{margin-bottom:28px}
+    .page-header h1{font-family:var(--font-head);font-size:1.8rem;font-weight:800;margin-bottom:2px}
+    .page-header p{color:var(--text2);font-size:.9rem}
+
+    .card{background:var(--bg-card);border:1.5px solid var(--border);border-radius:var(--radius);padding:22px;}
+    .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+    .stat-card{
+      background:var(--bg-card);border:1.5px solid var(--border);
+      border-radius:var(--radius);padding:20px;
+      display:flex;align-items:center;gap:16px;
+    }
+    .stat-icon{
+      width:46px;height:46px;border-radius:12px;
+      display:flex;align-items:center;justify-content:center;
+      font-size:1.1rem;flex-shrink:0;
+    }
+    .stat-icon.blue{background:rgba(91,141,238,.15);color:var(--accent2)}
+    .stat-icon.green{background:rgba(56,217,169,.15);color:var(--accent)}
+    .stat-icon.orange{background:rgba(248,133,74,.15);color:var(--accent3)}
+    .stat-text{line-height:1.3}
+    .stat-text .label{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);font-weight:600;margin-bottom:3px}
+    .stat-text .value{font-family:var(--font-head);font-size:1.6rem;font-weight:800}
+
+    .members-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .member-card{
+      background:var(--bg-card);border:1.5px solid var(--border);
+      border-radius:var(--radius);padding:20px;position:relative;
+      transition:border-color .2s;
+    }
+    .member-card:hover{border-color:rgba(255,255,255,.14)}
+    .member-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+    .member-card-info{display:flex;align-items:center;gap:10px}
+    .member-card-info .avatar{width:38px;height:38px;font-size:.9rem;position:relative}
+    .online-dot{
+      width:9px;height:9px;border-radius:50%;
+      position:absolute;bottom:1px;right:1px;
+      border:2px solid var(--bg-card);
+    }
+    .online-dot.on{background:var(--accent)}
+    .online-dot.off{background:var(--text3)}
+    .member-card-info .mname{font-weight:600;font-size:.95rem;line-height:1.2}
+    .member-card-info .mrole{font-size:.75rem;color:var(--text2)}
+    .view-hist-btn{
+      font-size:.73rem;font-weight:600;color:var(--accent2);
+      background:transparent;border:none;cursor:pointer;text-decoration:none;
+      opacity:.8;
+    }
+    .view-hist-btn:hover{opacity:1;text-decoration:underline}
+    .timer-display{
+      font-family:var(--font-head);font-size:1.7rem;font-weight:800;
+      letter-spacing:.05em;text-align:center;margin:10px 0;
+    }
+    .timer-display.green{color:var(--accent)}
+    .timer-display.orange{color:var(--accent3)}
+    .timer-display.red{color:var(--danger)}
+    .timer-display.blue{color:var(--accent2)}
+    .usage-meta{display:flex;justify-content:space-between;font-size:.75rem;color:var(--text2);margin-bottom:6px}
+    .progress-bar{height:5px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin-bottom:6px}
+    .progress-fill{height:100%;border-radius:99px;transition:width .5s ease}
+    .progress-fill.green{background:var(--accent)}
+    .progress-fill.orange{background:var(--accent3)}
+    .progress-fill.red{background:var(--danger)}
+    .remaining-text{font-size:.75rem;font-weight:600;text-align:right}
+    .remaining-text.good{color:var(--accent)}
+    .remaining-text.warn{color:var(--warn)}
+    .remaining-text.danger{color:var(--danger)}
+    .start-session-btn{
+      width:100%;margin-top:14px;padding:11px;
+      border-radius:var(--radius-sm);border:none;
+      font-family:var(--font-head);font-size:.85rem;font-weight:700;
+      cursor:pointer;transition:all .2s;
+      display:flex;align-items:center;justify-content:center;gap:8px;
+    }
+    .start-session-btn.green{background:var(--accent);color:#0d1f1a}
+    .start-session-btn.stop{background:var(--danger)!important;color:#fff!important}
+
+    #screen-child{
+      flex-direction:column;
+      background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(56,217,169,.12) 0%, transparent 60%), var(--bg-deep);
+    }
+    .child-topbar{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 0;}
+    .child-greeting .greet-line{font-size:.85rem;color:var(--text2)}
+    .child-greeting h2{font-family:var(--font-head);font-size:1.5rem;font-weight:800}
+    .child-topbar-right{display:flex;align-items:center;gap:10px}
+    .signout-btn{
+      background:var(--bg-card);border:1.5px solid var(--border);
+      color:var(--text2);padding:8px 16px;border-radius:99px;
+      cursor:pointer;font-size:.82rem;font-weight:500;transition:all .18s;
+    }
+    .signout-btn:hover{border-color:rgba(255,255,255,.2);color:var(--text1)}
+    .child-body{padding:20px 24px;display:flex;flex-direction:column;gap:16px;max-width:520px;width:100%;margin:0 auto}
+
+    .usage-card{background:var(--bg-card);border:1.5px solid var(--border);border-radius:var(--radius);padding:22px;position:relative;overflow:hidden;}
+    .usage-card::before{
+      content:'';position:absolute;top:-40px;right:-40px;
+      width:120px;height:120px;border-radius:50%;
+      background:rgba(56,217,169,.06);pointer-events:none;
+    }
+    .usage-label{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);font-weight:600;margin-bottom:8px}
+    .usage-big{font-family:var(--font-head);font-size:2.8rem;font-weight:800;line-height:1;margin-bottom:4px;}
+    .usage-big .limit-text{font-size:1rem;color:var(--text2);font-weight:400}
+    .usage-active-dot{
+      position:absolute;top:22px;right:22px;
+      width:18px;height:18px;border-radius:50%;
+      background:var(--accent);box-shadow:0 0 12px var(--accent);
+    }
+    .usage-active-dot.inactive{background:var(--text3);box-shadow:none}
+    .realtime-clock{font-family:var(--font-head);font-size:1.5rem;font-weight:800;letter-spacing:.08em;color:var(--accent2);text-align:center;margin:6px 0 2px;}
+
+    .big-session-btn{
+      width:100%;padding:16px;border-radius:var(--radius);border:none;
+      font-family:var(--font-head);font-size:1rem;font-weight:700;
+      background:var(--accent);color:#0a1f16;cursor:pointer;transition:all .22s;
+      box-shadow:0 4px 20px rgba(56,217,169,.3);
+    }
+    .big-session-btn:hover{filter:brightness(1.08);box-shadow:0 6px 28px rgba(56,217,169,.4)}
+    .big-session-btn.active{background:var(--danger);box-shadow:0 4px 20px rgba(255,92,122,.3);color:#fff}
+
+    .stats-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .mini-stat{background:var(--bg-card);border:1.5px solid var(--border);border-radius:var(--radius);padding:18px;}
+    .mini-stat .ms-label{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);font-weight:600;margin-bottom:6px}
+    .mini-stat .ms-val{font-family:var(--font-head);font-size:1.6rem;font-weight:800}
+    .mini-stat .ms-sub{font-size:.8rem;color:var(--text2);font-weight:500}
+
+    .achievements-card{background:var(--bg-card);border:1.5px solid var(--border);border-radius:var(--radius);padding:18px;}
+    .achievements-card .ach-label{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);font-weight:600;margin-bottom:12px}
+    .badge{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:99px;font-size:.78rem;font-weight:600;margin-right:6px;margin-bottom:6px}
+    .badge.gold{background:rgba(255,184,48,.12);color:var(--warn);border:1px solid rgba(255,184,48,.25)}
+    .badge.green{background:rgba(56,217,169,.12);color:var(--accent);border:1px solid rgba(56,217,169,.25)}
+    .badge.blue{background:rgba(91,141,238,.12);color:var(--accent2);border:1px solid rgba(91,141,238,.25)}
+
+    .sessions-card{background:var(--bg-card);border:1.5px solid var(--border);border-radius:var(--radius);padding:18px;}
+    .sessions-card .sec-label{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);font-weight:600;margin-bottom:12px}
+    .session-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
+    .session-row:last-child{border-bottom:none}
+    .session-row .time{font-size:.85rem;font-weight:500}
+    .session-row .dur{font-size:.82rem;color:var(--accent);font-weight:600}
+
+    .history-layout { display: grid; grid-template-columns: 280px 1fr; gap: 20px; }
+    .history-member-card{
+      background:linear-gradient(135deg,var(--bg-card),var(--bg-card2));
+      border:1.5px solid var(--border);border-radius:var(--radius);
+      padding:20px;display:flex;align-items:center;gap:14px;
+      margin-bottom:20px;position:relative;overflow:hidden;
+    }
+    .history-member-card .avatar{width:54px;height:54px;font-size:1.2rem}
+    .history-member-card .hm-name{font-family:var(--font-head);font-size:1.2rem;font-weight:700}
+    .history-member-card .hm-role{font-size:.8rem;color:var(--text2);margin-bottom:6px}
+    .today-usage-card{background:var(--bg-card);border:1.5px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;}
+    .today-usage-card h3{display:flex;align-items:center;gap:8px;font-size:.9rem;font-weight:600;margin-bottom:12px;color:var(--text2)}
+    .today-usage-card h3 i{color:var(--accent2)}
+    .tu-row{display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:8px}
+    .tu-row .used{font-family:var(--font-head);font-size:1rem;font-weight:700}
+    .tu-row .limit{color:var(--text2)}
+    .session-hist-card{background:var(--bg-card);border:1.5px solid var(--border);border-radius:var(--radius);padding:20px;}
+    .session-hist-card h3{display:flex;align-items:center;gap:8px;font-size:.9rem;font-weight:600;margin-bottom:16px;color:var(--text2)}
+    .session-hist-card h3 i{color:var(--accent3)}
+    .hist-date-group{margin-bottom:14px}
+    .hist-date-label{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);font-weight:600;margin-bottom:8px}
+    .hist-session-row{
+      background:var(--bg-card2);border-radius:var(--radius-sm);
+      padding:12px 16px;margin-bottom:6px;
+      display:flex;align-items:center;justify-content:space-between;
+    }
+    .hist-session-left .hs-time{font-size:.85rem;font-weight:500}
+    .hist-session-right{text-align:right}
+    .hist-session-right .hs-dur{font-size:.9rem;font-weight:700;color:var(--accent)}
+
+    .page-header-row{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:28px}
+    .page-header-row .page-header{margin-bottom:0}
+    .analytics-insights{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+    .insight-card{border-radius:var(--radius);padding:16px;display:flex;align-items:center;gap:12px;}
+    .insight-card.warn{background:rgba(255,92,122,.08);border:1.5px solid rgba(255,92,122,.2)}
+    .insight-card.good{background:rgba(56,217,169,.08);border:1.5px solid rgba(56,217,169,.2)}
+    .insight-icon{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0;}
+    .insight-icon.warn{background:rgba(255,92,122,.15);color:var(--danger)}
+    .insight-icon.good{background:rgba(56,217,169,.15);color:var(--accent)}
+    .insight-text .ins-label{font-size:.7rem;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+    .insight-text .ins-name{font-size:.9rem;font-weight:600}
+    .chart-card{background:var(--bg-card);border:1.5px solid var(--border);border-radius:var(--radius);padding:22px;}
+    .chart-title{font-family:var(--font-head);font-size:1rem;font-weight:700;margin-bottom:2px}
+    .chart-sub{font-size:.78rem;color:var(--text2);margin-bottom:18px}
+    .chart-container{position:relative;height:240px;width:100%}
+
+    .leaderboard-list{display:flex;flex-direction:column;gap:10px}
+    .lb-row{
+      background:var(--bg-card2);border:1.5px solid var(--border);
+      border-radius:var(--radius-sm);padding:14px 18px;
+      display:flex;align-items:center;gap:14px;
+    }
+    .lb-rank{font-family:var(--font-head);font-size:1rem;font-weight:800;width:24px;text-align:center;}
+    .lb-rank.gold{color:#ffd700}
+    .lb-rank.silver{color:#c0c0c0}
+    .lb-rank.bronze{color:#cd7f32}
+    .lb-rank.default{color:var(--text3)}
+    .lb-info{flex:1}
+    .lb-info .lb-name{font-weight:600;font-size:.9rem}
+    .lb-info .lb-role{font-size:.75rem;color:var(--text2)}
+    .lb-right{text-align:right}
+    .lb-right .lb-time{font-family:var(--font-head);font-weight:700;font-size:.95rem}
+    .lb-right .lb-pct{font-size:.75rem;color:var(--text2)}
+    .lb-row.winner{background:linear-gradient(90deg,rgba(255,215,0,.06) 0%,var(--bg-card2) 100%);border-color:rgba(255,215,0,.18);}
+
+    .settings-section{background:var(--bg-card);border:1.5px solid var(--border);border-radius:var(--radius);padding:22px;margin-bottom:20px;}
+    .settings-section h3{font-family:var(--font-head);font-size:.95rem;font-weight:700;margin-bottom:4px}
+    .settings-section p{font-size:.8rem;color:var(--text2);margin-bottom:16px}
+    .sec-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .sec-header h3{margin-bottom:0}
+    .add-member-btn{
+      background:var(--accent2);color:#fff;border:none;
+      padding:9px 16px;border-radius:99px;
+      font-size:.8rem;font-weight:600;cursor:pointer;
+      display:flex;align-items:center;gap:6px;transition:all .18s;
+    }
+    .add-member-btn:hover{filter:brightness(1.1)}
+    .settings-member-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border);}
+    .settings-member-row:last-child{border-bottom:none}
+    .smr-left{display:flex;align-items:center;gap:12px}
+    .smr-info strong{font-size:.9rem;font-weight:600;display:block}
+    .smr-info span{font-size:.78rem;color:var(--text2)}
+    .smr-actions{display:flex;gap:10px}
+    .icon-btn{
+      width:32px;height:32px;border-radius:8px;border:1.5px solid var(--border);
+      background:transparent;cursor:pointer;
+      display:flex;align-items:center;justify-content:center;
+      font-size:.82rem;transition:all .15s;
+    }
+    .icon-btn.edit{color:var(--text2)}
+    .icon-btn.edit:hover{color:var(--text1);border-color:rgba(255,255,255,.2)}
+    .icon-btn.del{color:var(--danger)}
+    .icon-btn.del:hover{background:rgba(255,92,122,.1);border-color:var(--danger)}
+
+    .form-group{margin-bottom:16px;text-align:left}
+    .form-group label{font-size:.78rem;color:var(--text2);font-weight:600;display:block;margin-bottom:6px}
+    .form-group input, .form-group select{
+      width:100%;background:var(--bg-mid);border:1.5px solid var(--border);
+      border-radius:var(--radius-sm);padding:11px 14px;
+      color:var(--text1);font-family:var(--font-body);font-size:.9rem;outline:none;
+    }
+    .form-actions{display:flex;gap:10px;margin-top:20px}
+    .btn-primary{flex:1;padding:12px;background:var(--accent2);color:#fff;border:none;border-radius:var(--radius-sm);font-family:var(--font-head);font-weight:700;font-size:.9rem;cursor:pointer;}
+    .btn-secondary{flex:1;padding:12px;background:var(--bg-mid);color:var(--text1);border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:var(--font-head);font-weight:600;font-size:.9rem;cursor:pointer;}
+
+    .toast{
+      position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(80px);
+      background:var(--bg-card2);border:1.5px solid var(--border);color:var(--text1);
+      padding:12px 22px;border-radius:99px;font-size:.85rem;font-weight:500;z-index:9999;
+      transition:transform .3s cubic-bezier(.34,1.56,.64,1);box-shadow:var(--shadow);white-space:nowrap;
+    }
+    .toast.show{transform:translateX(-50%) translateY(0)}
+    .toast.success{border-color:rgba(56,217,169,.4);color:var(--accent)}
+    .toast.error{border-color:rgba(255,92,122,.4);color:var(--danger)}
+
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+    @media(max-width:700px){
+      .members-grid{grid-template-columns:1fr 1fr}
+      .stats-row{grid-template-columns:1fr}
+      .sidebar{display:none}
+      .main-content{padding:20px 16px}
+      .history-layout{grid-template-columns:1fr}
+    }
+    @media(max-width:480px){
+      .member-grid, .members-grid, .stats-pair{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+
+<div id="screen-login" class="screen active">
+  <div class="login-logo">S</div>
+  <div class="login-title">ScreenWise</div>
+  <div class="login-sub">Family Screen Time</div>
+  <div class="login-who">Who are you?</div>
+  <div class="member-grid" id="login-grid"></div>
+</div>
+
+<div id="screen-child" class="screen">
+  <div class="child-topbar">
+    <div class="child-greeting">
+      <div class="greet-line" id="child-greet-line">Good Day,</div>
+      <h2 id="child-name-head">User</h2>
+    </div>
+    <div class="child-topbar-right">
+      <div class="avatar" id="child-avatar-top" style="width:36px;height:36px;font-size:.85rem"></div>
+      <button class="signout-btn" onclick="signOut()">Sign out</button>
+    </div>
+  </div>
+  <div class="child-body">
+    <div class="usage-card" style="padding:14px 22px;">
+      <div class="usage-label">CURRENT TIME</div>
+      <div class="realtime-clock" id="child-live-clock">00:00:00</div>
+    </div>
+    <div class="usage-card">
+      <div class="usage-label">TODAY'S USAGE</div>
+      <div class="usage-big">
+        <span id="child-used-display">00:00:00</span>
+        <span class="limit-text"> / <span id="child-limit-display">90m</span> limit</span>
+      </div>
+      <div id="child-active-dot" class="usage-active-dot inactive"></div>
+      <div class="progress-bar" style="margin-top:8px">
+        <div class="progress-fill green" id="child-usage-bar" style="width:0%"></div>
+      </div>
+      <div style="font-size:.78rem;color:var(--text2);margin-top:4px"><span id="child-remaining-text">Loading...</span></div>
+    </div>
+
+    <button class="big-session-btn" id="child-session-btn" onclick="toggleChildSession()">Start Session</button>
+
+    <div class="stats-pair">
+      <div class="mini-stat">
+        <div class="ms-label">STREAK</div>
+        <div class="ms-val" id="child-streak">0</div>
+        <div class="ms-sub">days</div>
+      </div>
+      <div class="mini-stat">
+        <div class="ms-label">SESSIONS TODAY</div>
+        <div class="ms-val" id="child-sessions-count">0</div>
+        <div class="ms-sub">total</div>
+      </div>
+    </div>
+
+    <div class="achievements-card">
+      <div class="ach-label">ACHIEVEMENTS</div>
+      <div id="child-achievements"></div>
+    </div>
+
+    <div class="sessions-card">
+      <div class="sec-label">TODAY'S SESSIONS</div>
+      <div id="child-sessions-list"></div>
+    </div>
+  </div>
+</div>
+
+<div id="screen-parent" class="screen">
+  <nav class="sidebar">
+    <div class="sidebar-brand">
+      <div class="logo-icon">S</div>
+      <span>ScreenWise</span>
+    </div>
+    <div class="nav-items">
+      <div class="nav-item active" data-nav="dashboard" onclick="switchPage('dashboard')">
+        <i class="fa-solid fa-house"></i> Dashboard
+      </div>
+      <div class="nav-item" data-nav="analytics" onclick="switchPage('analytics')">
+        <i class="fa-solid fa-chart-bar"></i> Analytics
+      </div>
+      <div class="nav-item" data-nav="leaderboard" onclick="switchPage('leaderboard')">
+        <i class="fa-solid fa-trophy"></i> Leaderboard
+      </div>
+      <div class="nav-item" data-nav="history" onclick="switchPage('history')">
+        <i class="fa-solid fa-clock-rotate-left"></i> History Logs
+      </div>
+      <div class="nav-item" data-nav="settings" onclick="switchPage('settings')">
+        <i class="fa-solid fa-gear"></i> Profiles Setup
+      </div>
+    </div>
+    <div class="sidebar-user" id="sidebar-user-info"></div>
+  </nav>
+
+  <main class="main-content">
+    <div id="page-dashboard" class="parent-page active">
+      <div class="page-header">
+        <h1>Dashboard Overseer</h1>
+        <p>Real-time family telemetry sync status metrics loops.</p>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon blue"><i class="fa-solid fa-children"></i></div>
+          <div class="stat-text">
+            <div class="label">Total Managed</div>
+            <div class="value" id="stat-total-children">0</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green"><i class="fa-solid fa-wifi"></i></div>
+          <div class="stat-text">
+            <div class="label">Active Pipes</div>
+            <div class="value" id="stat-active-sessions">0</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon orange"><i class="fa-solid fa-hourglass-half"></i></div>
+          <div class="stat-text">
+            <div class="label">Average Session</div>
+            <div class="value" id="stat-avg-time">0m</div>
+          </div>
+        </div>
+      </div>
+      <div class="members-grid" id="parent-members-grid"></div>
+    </div>
+
+    <div id="page-analytics" class="parent-page">
+      <div class="page-header">
+        <h1>Analytics Insight Engine</h1>
+        <p>Dynamic generation mapping metrics array historical plots.</p>
+      </div>
+      <div class="analytics-insights">
+        <div class="insight-card good">
+          <div class="insight-icon good"><i class="fa-solid fa-star"></i></div>
+          <div class="insight-text">
+            <div class="ins-label">Top Performer</div>
+            <div class="ins-name" id="insight-top-performer">Loading...</div>
+          </div>
+        </div>
+        <div class="insight-card warn">
+          <div class="insight-icon warn"><i class="fa-solid fa-triangle-exclamation"></i></div>
+          <div class="insight-text">
+            <div class="ins-label">System Alert</div>
+            <div class="ins-name">Boundary Check Clear</div>
+          </div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Weekly Quantization Breakdown</div>
+        <div class="chart-sub">Operational trace timelines across calendar loops</div>
+        <div class="chart-container">
+          <canvas id="analyticsChart canvas-container-element-id"></canvas>
+          <canvas id="analyticsChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div id="page-leaderboard" class="parent-page">
+      <div class="page-header">
+        <h1>ScreenTime Balance Leaderboard</h1>
+        <p>Ranked by lowest percentage of allocated limit consumed.</p>
+      </div>
+      <div class="leaderboard-list" id="leaderboard-container"></div>
+    </div>
+
+    <div id="page-history" class="parent-page">
+      <div class="page-header">
+        <h1>Historical Activity Logs</h1>
+        <p>Deep-dive trace logs for specific user profiles.</p>
+      </div>
+      <div class="history-layout">
+        <div>
+          <div class="form-group">
+            <label for="history-user-select">Select Child Profile</label>
+            <select id="history-user-select" onchange="renderHistoryProfile()"></select>
+          </div>
+          <div id="history-profile-summary"></div>
+        </div>
+        <div class="session-hist-card">
+          <h3><i class="fa-solid fa-clock-rotate-left"></i> Session Timeline Traces</h3>
+          <div id="history-timeline"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="page-settings" class="parent-page">
+      <div class="page-header-row">
+        <div class="page-header">
+          <h1>System Profiles & Limits</h1>
+          <p>Add members, control PIN keys, and scale device access permissions.</p>
+        </div>
+        <button class="add-member-btn" onclick="openAddModal()"><i class="fa-solid fa-user-plus"></i> Add Profile</button>
+      </div>
+      <div class="settings-section">
+        <h3>Family Account Configuration</h3>
+        <p>Configure device allocation permissions and profiles below.</p>
+        <div id="settings-members-list"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="pin-modal">
+  <div class="modal">
+    <h3 id="pin-modal-title">Enter Profile PIN</h3>
+    <div class="modal-sub" id="pin-modal-sub">Security Gate Check</div>
+    <div class="pin-dots" id="pin-dots-container">
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+    </div>
+    <div class="pin-error" id="pin-error-msg"></div>
+    <div class="pin-pad">
+      <button class="pin-btn" onclick="pressPin('1')">1</button>
+      <button class="pin-btn" onclick="pressPin('2')">2</button>
+      <button class="pin-btn" onclick="pressPin('3')">3</button>
+      <button class="pin-btn" onclick="pressPin('4')">4</button>
+      <button class="pin-btn" onclick="pressPin('5')">5</button>
+      <button class="pin-btn" onclick="pressPin('6')">6</button>
+      <button class="pin-btn" onclick="pressPin('7')">7</button>
+      <button class="pin-btn" onclick="pressPin('8')">8</button>
+      <button class="pin-btn" onclick="pressPin('9')">9</button>
+      <button class="pin-btn empty"></button>
+      <button class="pin-btn" onclick="pressPin('0')">0</button>
+      <button class="pin-btn del" onclick="pressPin('del')"><i class="fa-solid fa-backspace"></i></button>
+    </div>
+    <button class="modal-close" onclick="closePinModal()">Abort Check</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="profile-modal">
+  <div class="modal" style="width:360px;">
+    <h3 id="profile-modal-title">Configure Profile Node</h3>
+    <div class="modal-sub">Set synchronization identities and boundaries</div>
+    <form id="profile-form" onsubmit="saveProfileForm(event)">
+      <input type="hidden" id="form-profile-id">
+      <div class="form-group">
+        <label>Display Token Name</label>
+        <input type="text" id="form-profile-name" required placeholder="e.g. Atif">
+      </div>
+      <div class="form-group">
+        <label>System Access Level Role</label>
+        <select id="form-profile-role" onchange="toggleFormLimitDisplay()">
+          <option value="child">Child Account node</option>
+          <option value="parent">Parent Supervisor node</option>
+        </select>
+      </div>
+      <div class="form-group" id="form-limit-group">
+        <label>Daily Ceiling Allowance (Minutes)</label>
+        <input type="number" id="form-profile-limit" min="5" max="1440" value="90">
+      </div>
+      <div class="form-group">
+        <label>Gate Security Key (4-Digit PIN)</label>
+        <input type="text" id="form-profile-pin" pattern="\d{4}" maxlength="4" required placeholder="4 digit numeric combination">
+      </div>
+      <div class="form-group">
+        <label>Visual UI Theme Tone</label>
+        <select id="form-profile-color">
+          <option value="var(--accent)" style="color:var(--accent)">Emerald Bright Green</option>
+          <option value="var(--accent2)" style="color:var(--accent2)">Sapphire Electric Blue</option>
+          <option value="var(--accent3)" style="color:var(--accent3)">Sunset Neon Orange</option>
+          <option value="var(--accent4)" style="color:var(--accent4)">Amethyst Cosmic Violet</option>
+          <option value="var(--accent1)" style="color:#5b8dee">Sky Blue Alternate</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" onclick="closeProfileModal()">Cancel</button>
+        <button type="submit" class="btn-primary">Commit Matrix</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast">Operational matrix synchronized.</div>
+
+<script>
+  // HIGH-AVAILABILITY APPLICATION HARDCODED STATE ENGINE DATA MATRICES
+  const DEFAULT_PROFILES = [
+    { id: "p1", name: "Parents", role: "parent", pin: "0000", color: "var(--accent2)" },
+    { id: "c1", name: "Atif", role: "child", pin: "1234", color: "var(--accent4)", usedToday: 2400, limit: 90, streak: 5, active: false, sessions: [{ start: "14:20", end: "15:00", duration: 40 }] },
+    { id: "c2", name: "Yousra", role: "child", pin: "5678", color: "var(--accent3)", usedToday: 4500, limit: 60, streak: 12, active: false, sessions: [{ start: "09:00", end: "10:15", duration: 75 }] },
+    { id: "c3", name: "Fatima", role: "child", pin: "1111", color: "var(--accent)", usedToday: 900, limit: 120, streak: 3, active: false, sessions: [{ start: "11:00", end: "11:15", duration: 15 }] },
+    { id: "c4", name: "Eman", role: "child", pin: "2222", color: "var(--accent1)", usedToday: 0, limit: 90, streak: 0, active: false, sessions: [] },
+    { id: "c5", name: "Aima", role: "child", pin: "3333", color: "var(--accent2)", usedToday: 0, limit: 90, streak: 0, active: false, sessions: [] }
+  ];
+
+  let profiles = JSON.parse(localStorage.getItem('screenwise_profiles')) || DEFAULT_PROFILES;
+  let currentProfile = null;
+  let activeNavPage = 'dashboard';
+  let trackingInterval = null;
+  let pinBuffer = "";
+  let targetProfileForPin = null;
+  let globalChartInstance = null;
+
+  // APP INITIALIZATION ENGINE
+  window.addEventListener('DOMContentLoaded', () => {
+    initLoginScreen();
+    startSystemClock();
+    
+    // Recovery routine if tab reloads during active session state
+    const currentSessionUserId = localStorage.getItem('screenwise_active_user');
+    if (currentSessionUserId) {
+      const found = profiles.find(p => p.id === currentSessionUserId);
+      if (found) {
+        currentProfile = found;
+        if (currentProfile.role === 'parent') {
+          showScreen('screen-parent');
+          switchPage('dashboard');
+        } else {
+          showScreen('screen-child');
+          initChildDashboard();
+        }
+      }
+    }
+  });
+
+  function saveState() {
+    localStorage.setItem('screenwise_profiles', JSON.stringify(profiles));
+    if (currentProfile) {
+      localStorage.setItem('screenwise_active_user', currentProfile.id);
+    } else {
+      localStorage.removeItem('screenwise_active_user');
+    }
+  }
+
+  function showToast(msg, isSuccess = true) {
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.className = `toast show ${isSuccess ? 'success' : 'error'}`;
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  function startSystemClock() {
+    setInterval(() => {
+      const timeStr = new Date().toTimeString().split(' ')[0];
+      const childClock = document.getElementById('child-live-clock');
+      if (childClock) childClock.innerText = timeStr;
+    }, 1000);
+  }
+
+  // CONTROLLER: LOGIN SCREEN
+  function initLoginScreen() {
+    const grid = document.getElementById('login-grid');
+    grid.innerHTML = '';
+    profiles.forEach(p => {
+      const init = p.name.charAt(0);
+      const subtext = p.role === 'parent' ? 'Admin Profile' : `Today: ${Math.round(p.usedToday / 60)}m / ${p.limit}m`;
+      
+      const chip = document.createElement('div');
+      chip.className = 'member-chip';
+      chip.onclick = () => openPinGate(p);
+      chip.innerHTML = `
+        <div class="avatar" style="background:${p.color}">${init}</div>
+        <div class="member-info">
+          <strong>${p.name}</strong>
+          <span>${subtext}</span>
+        </div>
+      `;
+      grid.appendChild(chip);
+    });
+  }
+
+  // GATEWAY CONTROL: PIN PRIVILEGE VALIDATOR
+  function openPinGate(profile) {
+    targetProfileForPin = profile;
+    pinBuffer = "";
+    document.getElementById('pin-modal-title').innerText = `Enter PIN for ${profile.name}`;
+    document.getElementById('pin-error-msg').innerText = "";
+    updatePinDots();
+    document.getElementById('pin-modal').classList.add('open');
+  }
+
+  function closePinGate() {
+    document.getElementById('pin-modal').classList.remove('open');
+    targetProfileForPin = null;
+    pinBuffer = "";
+  }
+  function closePinModal() { closePinGate(); }
+
+  function pressPin(val) {
+    if (!targetProfileForPin) return;
+    if (val === 'del') {
+      pinBuffer = pinBuffer.slice(0, -1);
+      updatePinDots();
+    } else if (pinBuffer.length < 4) {
+      pinBuffer += val;
+      updatePinDots();
+      if (pinBuffer.length === 4) {
+        setTimeout(verifyPinGate, 200);
+      }
+    }
+  }
+
+  function verifyPinGate() {
+    if (pinBuffer === targetProfileForPin.pin) {
+      currentProfile = targetProfileForPin;
+      closePinGate();
+      saveState();
+      showToast(`Authenticated secure session token: ${currentProfile.name}`);
+      
+      if (currentProfile.role === 'parent') {
+        showScreen('screen-parent');
+        switchPage('dashboard');
+      } else {
+        showScreen('screen-child');
+        initChildDashboard();
+      }
+    } else {
+      document.getElementById('pin-error-msg').innerText = "Invalid PIN Security Combination";
+      pinBuffer = "";
+      setTimeout(updatePinDots, 400);
+    }
+  }
+
+  function updatePinDots() {
+    const dots = document.getElementById('pin-dots-container').children;
+    for (let i = 0; i < 4; i++) {
+      if (i < pinBuffer.length) {
+        dots[i].classList.add('filled');
+      } else {
+        dots[i].classList.remove('filled');
+      }
+    }
+  }
+
+  function signOut() {
+    if (trackingInterval) {
+      clearInterval(trackingInterval);
+      trackingInterval = null;
+    }
+    // Stop any running sessions for the child automatically upon termination
+    if (currentProfile && currentProfile.role === 'child' && currentProfile.active) {
+      toggleChildSession();
+    }
+    currentProfile = null;
+    saveState();
+    showScreen('screen-login');
+    initLoginScreen();
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  // CONTROLLER: CHILD CLIENT ENGINE
+  function initChildDashboard() {
+    document.getElementById('child-name-head').innerText = currentProfile.name;
+    const topAv = document.getElementById('child-avatar-top');
+    topAv.innerText = currentProfile.name.charAt(0);
+    topAv.style.background = currentProfile.color;
+    document.getElementById('child-streak').innerText = currentProfile.streak;
+    document.getElementById('child-limit-display').innerText = `${currentProfile.limit}m`;
+    
+    updateChildDashboardStats();
+    if (currentProfile.active) {
+      startSessionTrackingEngine();
+    }
+  }
+
+  function formatTimeHMS(totalSeconds) {
+    const hrs = Math.floor(totalSeconds / 3600).toString().padStart(2, '0');
+    const mins = Math.floor((totalSeconds % 3600) / 60).toString().padStart(2, '0');
+    const secs = (totalSeconds % 60).toString().padStart(2, '0');
+    return `${hrs}:${mins}:${secs}`;
+  }
+
+  function updateChildDashboardStats() {
+    const usedSec = currentProfile.usedToday;
+    const limitSec = currentProfile.limit * 60;
+    document.getElementById('child-used-display').innerText = formatTimeHMS(usedSec);
+    
+    // Calculate progress bar metrics
+    const pct = Math.min((usedSec / limitSec) * 100, 100);
+    const bar = document.getElementById('child-usage-bar');
+    bar.style.width = `${pct}%`;
+    
+    const remText = document.getElementById('child-remaining-text');
+    const btn = document.getElementById('child-session-btn');
+    const dot = document.getElementById('child-active-dot');
+
+    if (pct >= 100) {
+      bar.className = 'progress-fill red';
+      remText.className = 'remaining-text danger';
+      remText.innerText = "Time limit completely exhausted. Disconnect terminal allocation.";
+    } else if (pct >= 80) {
+      bar.className = 'progress-fill orange';
+      remText.className = 'remaining-text warn';
+      remText.innerText = `Remaining allocation capacity: ${Math.round((limitSec - usedSec)/60)} mins`;
+    } else {
+      bar.className = 'progress-fill green';
+      remText.className = 'remaining-text good';
+      remText.innerText = `Remaining allocation capacity: ${Math.round((limitSec - usedSec)/60)} mins`;
+    }
+
+    if (currentProfile.active) {
+      btn.innerText = "Stop Allocated Session";
+      btn.className = "big-session-btn active";
+      dot.className = "usage-active-dot";
+    } else {
+      btn.innerText = "Start Allocated Session";
+      btn.className = "big-session-btn";
+      dot.className = "usage-active-dot inactive";
+    }
+
+    document.getElementById('child-sessions-count').innerText = currentProfile.sessions.length;
+    renderChildAchievementsAndLogs();
+  }
+
+  function renderChildAchievementsAndLogs() {
+    const achContainer = document.getElementById('child-achievements');
+    achContainer.innerHTML = '';
+    
+    if (currentProfile.streak >= 5) {
+      achContainer.innerHTML += `<span class="badge gold"><i class="fa-solid fa-fire"></i> ${currentProfile.streak} Day Streak Mastery</span>`;
+    }
+    if (currentProfile.usedToday < (currentProfile.limit * 30)) {
+      achContainer.innerHTML += `<span class="badge green"><i class="fa-solid fa-leaf"></i> High Efficiency Conservation</span>`;
+    }
+    if (currentProfile.sessions.length > 0) {
+      achContainer.innerHTML += `<span class="badge blue"><i class="fa-solid fa-bolt"></i> Focused Sessions</span>`;
+    }
+    if (achContainer.innerHTML === '') {
+      achContainer.innerHTML = `<span style="font-size:0.85rem; color:var(--text3);">No badges earned today yet.</span>`;
+    }
+
+    // List out historic structural logs for today
+    const list = document.getElementById('child-sessions-list');
+    list.innerHTML = '';
+    if (currentProfile.sessions.length === 0) {
+      list.innerHTML = `<div style="font-size:0.85rem; color:var(--text3); padding:8px 0;">No operational connection tokens recorded today.</div>`;
+    } else {
+      currentProfile.sessions.forEach(s => {
+        const row = document.createElement('div');
+        row.className = 'session-row';
+        row.innerHTML = `
+          <span class="time"><i class="fa-regular fa-clock" style="color:var(--text3)"></i> ${s.start} — ${s.end || 'Active'}</span>
+          <span class="dur">${s.duration} mins</span>
+        `;
+        list.appendChild(row);
+      });
+    }
+  }
+
+  function toggleChildSession() {
+    if (!currentProfile.active) {
+      // Begin session execution check
+      if (currentProfile.usedToday >= (currentProfile.limit * 60)) {
+        showToast("Cannot open pipe. Allocation threshold breached.", false);
+        return;
+      }
+      currentProfile.active = true;
+      const now = new Date();
+      const timeStr = now.toTimeString().split(' ')[0].substring(0, 5);
+      currentProfile.sessions.push({ start: timeStr, end: null, duration: 0, rawStart: now.getTime() });
+      startSessionTrackingEngine();
+      showToast("Telemetry operational channel enabled.");
+    } else {
+      // Disconnect channel loop sequence execution
+      currentProfile.active = false;
+      if (trackingInterval) {
+        clearInterval(trackingInterval);
+        trackingInterval = null;
+      }
+      const activeSession = currentProfile.sessions[currentProfile.sessions.length - 1];
+      if (activeSession) {
+        const timeStr = new Date().toTimeString().split(' ')[0].substring(0, 5);
+        activeSession.end = timeStr;
+        activeSession.duration = Math.max(1, Math.round((currentProfile.usedToday - (parseInt(localStorage.getItem('saved_used_today_baseline')) || currentProfile.usedToday)) / 60));
+      }
+      localStorage.removeItem('saved_used_today_baseline');
+      saveState();
+      updateChildDashboardStats();
+      showToast("Operational tracking channel safely disconnected.");
+    }
+    saveState();
+  }
+
+  function startSessionTrackingEngine() {
+    if (trackingInterval) clearInterval(trackingInterval);
+    const baselineUsed = currentProfile.usedToday;
+    localStorage.setItem('saved_used_today_baseline', baselineUsed);
+    const startTimeStamp = new Date().getTime();
+
+    trackingInterval = setInterval(() => {
+      const currentStamp = new Date().getTime();
+      const deltaSecs = Math.floor((currentStamp - startTimeStamp) / 1000);
+      currentProfile.usedToday = baselineUsed + deltaSecs;
+
+      if (currentProfile.usedToday >= (currentProfile.limit * 60)) {
+        currentProfile.usedToday = currentProfile.limit * 60;
+        toggleChildSession(); // Force close pipe loop execution
+        showToast("Automatic limit ceiling disconnect initiated.", false);
+      }
+      
+      saveState();
+      updateChildDashboardStats();
+    }, 1000);
+  }
+
+  // PARENT SUPERVISOR NAVIGATION CORE
+  function switchPage(pageId) {
+    activeNavPage = pageId;
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    document.querySelector(`[data-nav="${pageId}"]`).classList.add('active');
+
+    document.querySelectorAll('.parent-page').forEach(p => p.classList.remove('active'));
+    if (pageId === 'dashboard') {
+      document.getElementById('page-dashboard').classList.add('active');
+      renderParentDashboard();
+    } else if (pageId === 'analytics') {
+      document.getElementById('page-analytics').classList.add('active');
+      renderAnalyticsView();
+    } else if (pageId === 'leaderboard') {
+      document.getElementById('page-leaderboard').classList.add('active');
+      renderLeaderboardView();
+    } else if (pageId === 'history') {
+      document.getElementById('page-history').classList.add('active');
+      initHistoryView();
+    } else if (pageId === 'settings') {
+      document.getElementById('page-settings').classList.add('active');
+      renderSettingsView();
+    }
+  }
+
+  function renderParentDashboard() {
+    const parentUser = profiles.find(p => p.role === 'parent');
+    const sideInfo = document.getElementById('sidebar-user-info');
+    if (parentUser && sideInfo) {
+      sideInfo.innerHTML = `
+        <div class="avatar" style="background:${parentUser.color}">${parentUser.name.charAt(0)}</div>
+        <div class="info"><strong>${parentUser.name}</strong><span>Supervisor</span></div>
+        <button class="logout-btn" onclick="signOut()"><i class="fa-solid fa-right-from-bracket"></i></button>
+      `;
+    }
+
+    const children = profiles.filter(p => p.role === 'child');
+    document.getElementById('stat-total-children').innerText = children.length;
+    document.getElementById('stat-active-sessions').innerText = children.filter(c => c.active).length;
+    
+    const avg = children.length ? Math.round((children.reduce((acc, c) => acc + c.usedToday, 0) / children.length) / 60) : 0;
+    document.getElementById('stat-avg-time').innerText = `${avg}m`;
+
+    const grid = document.getElementById('parent-members-grid');
+    grid.innerHTML = '';
+    
+    children.forEach(c => {
+      const pct = Math.min((c.usedToday / (c.limit * 60)) * 100, 100);
+      let colorClass = 'green';
+      if (pct >= 100) colorClass = 'red';
+      else if (pct >= 80) colorClass = 'orange';
+
+      const card = document.createElement('div');
+      card.className = 'member-card';
+      card.innerHTML = `
+        <div class="member-card-header">
+          <div class="member-card-info">
+            <div class="avatar" style="background:${c.color}">
+              ${c.name.charAt(0)}
+              <div class="online-dot ${c.active ? 'on' : 'off'}"></div>
+            </div>
+            <div>
+              <div class="mname">${c.name}</div>
+              <div class="mrole">${c.active ? 'Active Session' : 'Offline'}</div>
+            </div>
+          </div>
+          <button class="view-hist-btn" onclick="goToHistoryForUser('${c.id}')">Trace History</button>
+        </div>
+        <div class="timer-display ${colorClass}">${formatTimeHMS(c.usedToday)}</div>
+        <div class="usage-meta">
+          <span>Cap capacity: ${Math.round(pct)}%</span>
+          <span>Ceiling: ${c.limit}m</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill ${colorClass}" style="width:${pct}%"></div>
+        </div>
+        <button class="start-session-btn ${c.active ? 'stop' : 'green'}" onclick="toggleParentForceChildSession('${c.id}')">
+          <i class="fa-solid ${c.active ? 'fa-stop' : 'fa-play'}"></i> ${c.active ? 'Force Kill Engine' : 'Simulate Connect'}
+        </button>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function toggleParentForceChildSession(childId) {
+    const target = profiles.find(p => p.id === childId);
+    if (!target) return;
+    
+    if (!target.active) {
+      if (target.usedToday >= (target.limit * 60)) {
+        showToast("Threshold crossed. Target node access blocked.", false);
+        return;
+      }
+      target.active = true;
+      const now = new Date();
+      const timeStr = now.toTimeString().split(' ')[0].substring(0, 5);
+      target.sessions.push({ start: timeStr, end: null, duration: 0, rawStart: now.getTime() });
+      showToast(`Remote diagnostic toggle initialized against profile: ${target.name}`);
+    } else {
+      target.active = false;
+      const activeSession = target.sessions[target.sessions.length - 1];
+      if (activeSession) {
+        const timeStr = new Date().toTimeString().split(' ')[0].substring(0, 5);
+        activeSession.end = timeStr;
+        activeSession.duration = Math.max(1, Math.round((now - activeSession.rawStart) / 60000) || 1);
+      }
+      showToast(`Forced pipeline breakdown packet executed for profile: ${target.name}`, false);
+    }
+    saveState();
+    renderParentDashboard();
+  }
+
+  function goToHistoryForUser(id) {
+    switchPage('history');
+    const select = document.getElementById('history-user-select');
+    select.value = id;
+    renderHistoryProfile();
+  }
+
+  // ANALYTICS CORE METRIC LAYOUT RENDERER
+  function renderAnalyticsView() {
+    const children = profiles.filter(p => p.role === 'child');
+    let bestPerf = "None";
+    let minPct = Infinity;
+
+    children.forEach(c => {
+      const pct = c.usedToday / (c.limit * 60);
+      if (pct < minPct) {
+        minPct = pct;
+        bestPerf = c.name;
+      }
+    });
+    
+    document.getElementById('insight-top-performer').innerText = children.length ? `${bestPerf} (Optimal Space)` : 'None';
+
+    // Build Chart JS graph canvas data structures
+    const ctx = document.getElementById('analyticsChart').getContext('2d');
+    if (globalChartInstance) {
+      globalChartInstance.destroy();
+    }
+
+    const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const datasets = children.map(c => {
+      const baselineMins = Math.round(c.usedToday / 60);
+      const dataPoints = [
+        Math.round(baselineMins * 0.7),
+        Math.round(baselineMins * 0.9),
+        Math.round(baselineMins * 0.6),
+        Math.round(baselineMins * 0.8),
+        Math.round(baselineMins * 1.1),
+        baselineMins,
+        Math.round(baselineMins * 1.2)
+      ];
+      return {
+        label: c.name,
+        data: dataPoints,
+        borderColor: c.color.startsWith('var') ? '#5b8dee' : c.color,
+        backgroundColor: 'transparent',
+        borderWidth: 3,
+        tension: 0.3
+      };
+    });
+
+    globalChartInstance = new Chart(ctx, {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#9499be', font: { family: 'DM Sans' } } }
+        },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#5c6294' } },
+          y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#5c6294' }, title: { display: true, text: 'Minutes Used', color: '#5c6294' } }
+        }
+      }
+    });
+  }
+
+  // CONTROLLER: LEADERBOARD PRESENTATION ENGINE
+  function renderLeaderboardView() {
+    const container = document.getElementById('leaderboard-container');
+    container.innerHTML = '';
+
+    const sorted = [...profiles.filter(p => p.role === 'child')].sort((a, b) => {
+      return (a.usedToday / (a.limit * 60)) - (b.usedToday / (b.limit * 60));
+    });
+
+    sorted.forEach((p, idx) => {
+      const pct = Math.round((p.usedToday / (p.limit * 60)) * 100);
+      let rankClass = "default";
+      if (idx === 0) rankClass = "gold";
+      else if (idx === 1) rankClass = "silver";
+      else if (idx === 2) rankClass = "bronze";
+
+      const row = document.createElement('div');
+      row.className = `lb-row ${idx === 0 ? 'winner' : ''}`;
+      row.innerHTML = `
+        <div class="lb-rank ${rankClass}">${idx + 1}</div>
+        <div class="avatar" style="background:${p.color}; width:32px; height:32px; font-size:0.85rem">${p.name.charAt(0)}</div>
+        <div class="lb-info">
+          <div class="lb-name">${p.name} ${idx === 0 ? '🏆' : ''}</div>
+          <div class="lb-role">Streak: ${p.streak} Days operational</div>
+        </div>
+        <div class="lb-right">
+          <div class="lb-time">${Math.round(p.usedToday/60)}m logged</div>
+          <div class="lb-pct" style="color:${pct > 100 ? 'var(--danger)' : 'var(--accent)'}">${pct}% capacity spent</div>
+        </div>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  // CONTROLLER: HISTORIC TIMELINE DATA VIEWER
+  function initHistoryView() {
+    const select = document.getElementById('history-user-select');
+    select.innerHTML = '';
+    const children = profiles.filter(p => p.role === 'child');
+    children.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.innerText = c.name;
+      select.appendChild(opt);
+    });
+    renderHistoryProfile();
+  }
+
+  function renderHistoryProfile() {
+    const select = document.getElementById('history-user-select');
+    if (!select.value) return;
+    const child = profiles.find(p => p.id === select.value);
+    if (!child) return;
+
+    const summary = document.getElementById('history-profile-summary');
+    summary.innerHTML = `
+      <div class="history-member-card">
+        <div class="avatar" style="background:${child.color}">${child.name.charAt(0)}</div>
+        <div>
+          <div class="hm-name">${child.name}</div>
+          <div class="hm-role">Active Target Profile Tracking</div>
+        </div>
+      </div>
+      <div class="today-usage-card">
+        <h3><i class="fa-solid fa-chart-pie"></i> Utilization Quantization</h3>
+        <div class="tu-row"><span>Time Tracked Today</span><span class="used">${Math.round(child.usedToday/60)} mins</span></div>
+        <div class="tu-row"><span>Assigned Perimeter</span><span class="limit">${child.limit} mins</span></div>
+      </div>
+    `;
+
+    const timeline = document.getElementById('history-timeline');
+    timeline.innerHTML = '';
+    
+    if (child.sessions.length === 0) {
+      timeline.innerHTML = `<div style="color:var(--text3); font-size:0.85rem; padding:12px 0;">No chronological sequence markers found in historical trace data loops for today.</div>`;
+    } else {
+      const group = document.createElement('div');
+      group.className = 'hist-date-group';
+      group.innerHTML = `<div class="hist-date-label">Today Activity Trace Logs</div>`;
+      
+      child.sessions.forEach(s => {
+        group.innerHTML += `
+          <div class="hist-session-row">
+            <div class="hist-session-left">
+              <div class="hs-time"><i class="fa-regular fa-clock" style="color:var(--text3); margin-right:6px;"></i>${s.start} — ${s.end || 'Active Ongoing Monitoring'}</div>
+            </div>
+            <div class="hist-session-right">
+              <div class="hs-dur">${s.duration} mins</div>
+            </div>
+          </div>
+        `;
+      });
+      timeline.appendChild(group);
+    }
+  }
+
+  // CONTROLLER: CONFIGURATION PERMISSIONS DIALOGS (SETTINGS VIEW)
+  function renderSettingsView() {
+    const list = document.getElementById('settings-members-list');
+    list.innerHTML = '';
+    
+    profiles.forEach(p => {
+      const row = document.createElement('div');
+      row.className = 'settings-member-row';
+      row.innerHTML = `
+        <div class="smr-left">
+          <div class="avatar" style="background:${p.color}; width:36px; height:36px; font-size:0.9rem;">${p.name.charAt(0)}</div>
+          <div class="smr-info">
+            <strong>${p.name}</strong>
+            <span>System Access: ${p.role === 'parent' ? 'Supervisor Master Token' : 'Device Allocation Boundary Node'}</span>
+          </div>
+        </div>
+        <div class="smr-actions">
+          <button class="icon-btn edit" onclick="openEditModal('${p.id}')"><i class="fa-solid fa-pen"></i></button>
+          ${p.role !== 'parent' ? `<button class="icon-btn del" onclick="deleteProfile('${p.id}')"><i class="fa-solid fa-trash"></i></button>` : ''}
+        </div>
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  function toggleFormLimitDisplay() {
+    const role = document.getElementById('form-profile-role').value;
+    document.getElementById('form-limit-group').style.display = role === 'parent' ? 'none' : 'block';
+  }
+
+  function openAddModal() {
+    document.getElementById('profile-form').reset();
+    document.getElementById('form-profile-id').value = '';
+    document.getElementById('profile-modal-title').innerText = "Register New Identity Node";
+    toggleFormLimitDisplay();
+    document.getElementById('profile-modal').classList.add('open');
+  }
+
+  function openEditModal(id) {
+    const p = profiles.find(profile => profile.id === id);
+    if (!p) return;
+
+    document.getElementById('form-profile-id').value = p.id;
+    document.getElementById('form-profile-name').value = p.name;
+    document.getElementById('form-profile-role').value = p.role;
+    document.getElementById('form-profile-limit').value = p.limit || 90;
+    document.getElementById('form-profile-pin').value = p.pin;
+    document.getElementById('form-profile-color').value = p.color;
+    
+    document.getElementById('profile-modal-title').innerText = "Modify Profile Matrix";
+    toggleFormLimitDisplay();
+    document.getElementById('profile-modal').classList.add('open');
+  }
+
+  function closeProfileModal() {
+    document.getElementById('profile-modal').classList.remove('open');
+  }
+
+  function saveProfileForm(e) {
+    e.preventDefault();
+    const id = document.getElementById('form-profile-id').value;
+    const name = document.getElementById('form-profile-name').value.trim();
+    const role = document.getElementById('form-profile-role').value;
+    const limit = parseInt(document.getElementById('form-profile-limit').value) || 0;
+    const pin = document.getElementById('form-profile-pin').value;
+    const color = document.getElementById('form-profile-color').value;
+
+    if (id) {
+      // Dynamic inline updates sequence matrix loop processing
+      const entry = profiles.find(p => p.id === id);
+      if (entry) {
+        entry.name = name;
+        entry.role = role;
+        entry.limit = role === 'parent' ? 0 : limit;
+        entry.pin = pin;
+        entry.color = color;
+      }
+      showToast("Profile matrix configuration parameters successfully synchronized.");
+    } else {
+      // Insert generation sequences array elements dynamically
+      const newId = 'u' + Math.random().toString(36).substring(2, 7);
+      profiles.push({
+        id: newId, name, role, pin, color,
+        usedToday: 0, limit: role === 'parent' ? 0 : limit,
+        streak: 0, active: false, sessions: []
+      });
+      showToast("Created new individual family profile block container.");
+    }
+    saveState();
+    closeProfileModal();
+    renderSettingsView();
+  }
+
+  function deleteProfile(id) {
+    if (confirm("Confirm hard purge execution against profile token identifier?")) {
+      profiles = profiles.filter(p => p.id !== id);
+      saveState();
+      renderSettingsView();
+      showToast("Identity entity deleted from system mapping array.", false);
+    }
+  }
+</script>
+</body>
+</html>
